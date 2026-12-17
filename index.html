@@ -2716,8 +2716,10 @@ Victory is yours." class="w-full p-3 text-xs sm:text-sm font-mono bg-[#FFFDF9] b
     // Update top counters
     function updateGlobalStats() {
       const total = Object.keys(kuralsDB).length;
-      document.getElementById("total-count").textContent = total;
-      document.getElementById("bookmark-count").textContent = bookmarks.size;
+      const totalEl = document.getElementById("total-count");
+      if (totalEl) totalEl.textContent = total;
+      const bookmarkEl = document.getElementById("bookmark-count");
+      if (bookmarkEl) bookmarkEl.textContent = bookmarks.size;
     }
 
     // Select one of the 3 Major Segments (Muppal)
@@ -3095,6 +3097,7 @@ Victory is yours." class="w-full p-3 text-xs sm:text-sm font-mono bg-[#FFFDF9] b
 
     function updateBookmarkFilterUI() {
       const btn = document.getElementById("bookmark-filter-btn");
+      if (!btn) return; // Saved button is currently commented out in the header
       if (showBookmarksOnly) {
         btn.className = "text-xs sm:text-sm font-medium px-3 py-2 rounded-lg bg-[#FDF0EC] text-[#B84A27] border border-[#B84A27] transition flex items-center gap-1.5";
       } else {
