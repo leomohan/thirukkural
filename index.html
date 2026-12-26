@@ -146,12 +146,12 @@
     .view-switch button[aria-pressed="true"]:focus-visible { outline-color: #fff; }
     .view-switch svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; }
     #chapters-btn, #end-pager, #dir-close { display: none; }
-    @media (max-width: 1279px) { /* narrow desktop: stacked, so the header keeps its height */
-      [data-view="desktop"] #head-actions { flex-direction: column; align-items: stretch; gap: 3px; }
-      [data-view="desktop"] #progress-pill { padding-block: 5px; }
-      [data-view="desktop"] .view-switch button { flex: 1; min-height: 28px; padding: 3px 11px; }
-      [data-view="desktop"] .view-switch span { display: none; }
-    }
+    /* desktop: counters above, switch below, within the height the header already had */
+    [data-view="desktop"] #head-actions { display: grid; grid-template-columns: auto auto; gap: 4px 6px; }
+    [data-view="desktop"] :is(#progress-pill, #bookmark-filter-btn) { justify-content: center; padding: 5px 10px; font-size: 12px; line-height: 16px; }
+    [data-view="desktop"] .view-switch { grid-column: 1 / -1; }
+    @media (max-width: 1099px) { [data-view="desktop"] #tagline { font-size: 13px; line-height: 20px; } }
+    [data-view="desktop"] .view-switch button { flex: 1; min-height: 28px; padding: 3px 8px; }
 
     html:is([data-view="mobile"], [data-view="tablet"]) { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; --side: 14px; --gap: 12px; }
     html[data-view="tablet"] { --side: 28px; --gap: 18px; }
@@ -171,6 +171,8 @@
     :is([data-view="mobile"], [data-view="tablet"]) #search-input { min-height: 44px; font-size: 16px; }  /* below 16px, iPhones zoom in on focus */
     :is([data-view="mobile"], [data-view="tablet"]) #search-box > svg { top: 14px; }
     :is([data-view="mobile"], [data-view="tablet"]) #clear-search-btn { top: 0; right: 0; width: 44px; height: 44px; font-size: 15px; }
+    :is([data-view="mobile"], [data-view="tablet"]) #bookmark-filter-btn { flex-shrink: 0; min-width: 44px; min-height: 44px; padding: 6px 10px; font-size: 15px; }
+    [data-view="mobile"] .saved-word { display: none; }
     :is([data-view="mobile"], [data-view="tablet"]) #layout { display: block; padding: var(--gap) var(--side) 24px; }
 
     /* chapter picker: a full-screen sheet */
@@ -292,14 +294,13 @@
             <button type="button" data-view-choice="tablet" aria-pressed="false" aria-label="Tablet view" title="Tablet view"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="2.5" y="1.5" width="11" height="13" rx="1.5"/><path d="M7.2 12.4h1.6"/></svg><span>Tablet</span></button>
             <button type="button" data-view-choice="desktop" aria-pressed="false" aria-label="Desktop view" title="Desktop view"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="2.5" width="13" height="8.5" rx="1.2"/><path d="M8 11v2.5M5 13.5h6"/></svg><span>Desktop</span></button>
           </div>
-          <!--
-          <button onclick="toggleBookmarksFilter()" id="bookmark-filter-btn" class="text-xs sm:text-sm font-medium px-3 py-2 rounded-lg bg-[#FFFDF9] hover:bg-[#F2ECE1] text-[#231F20] border border-[#D8C9B4] transition flex items-center gap-1.5">
+          <button onclick="toggleBookmarksFilter()" id="bookmark-filter-btn" aria-pressed="false" title="Show the kurals you saved" class="text-xs sm:text-sm font-medium px-3 py-2 rounded-lg bg-[#FFFDF9] hover:bg-[#F2ECE1] text-[#231F20] border border-[#D8C9B4] transition flex items-center gap-1.5">
             <svg class="w-4 h-4 text-[#B84A27]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z"></path>
             </svg>
-            <span>Saved (<span id="bookmark-count">0</span>)</span>
+            <span><span class="saved-word">Saved</span> (<span id="bookmark-count">0</span>)</span>
           </button>
-
+          <!--
           <button onclick="openImportModal()" class="text-xs sm:text-sm font-medium px-3.5 py-2 rounded-lg bg-[#B84A27] hover:bg-[#9C3B1C] text-white shadow-sm transition flex items-center gap-1.5">
             <span>+ Add / Import Lot</span>
           </button>
@@ -1462,6 +1463,7 @@
       <p class="font-serif-title text-base font-semibold text-[#231F20]">Thirukkural in Haiku</p>
       <p class="mt-1">Curated &amp; Rewritten by <strong class="text-[#231F20]">Mohan Krishnamurthy</strong> • Powered by Google Gemini</p>
       <p class="mt-1 text-[11px] opacity-80">Classical Tamil couplets by Thiruvalluvar • Modern English meanings &amp; poetic haiku snapshots</p>
+      <p class="mt-1">© 2026 | Mohan Krishnamurthy</p>
     </div>
   </footer>
 
@@ -3426,14 +3428,16 @@ Victory is yours." class="w-full p-3 text-xs sm:text-sm font-mono bg-[#FFFDF9] b
         document.getElementById("clear-search-btn").classList.add("hidden");
         renderBookmarksView();
       } else {
-        renderChapterList();
         renderChapterView();
       }
+      renderChapterList();
+      window.scrollTo(0, 0);
     }
 
     function updateBookmarkFilterUI() {
       const btn = document.getElementById("bookmark-filter-btn");
-      if (!btn) return; // Saved button is currently commented out in the header
+      if (!btn) return;
+      btn.setAttribute("aria-pressed", String(showBookmarksOnly));
       if (showBookmarksOnly) {
         btn.className = "text-xs sm:text-sm font-medium px-3 py-2 rounded-lg bg-[#FDF0EC] text-[#B84A27] border border-[#B84A27] transition flex items-center gap-1.5";
       } else {
@@ -3463,7 +3467,7 @@ Victory is yours." class="w-full p-3 text-xs sm:text-sm font-mono bg-[#FFFDF9] b
         return;
       }
 
-      container.innerHTML = savedNums
+      container.innerHTML = `<p class="text-xs text-[#5C544E]">Your saved kurals are kept in this browser, on this device only. Clearing your browsing data removes them.</p>` + savedNums
         .map(num => {
           const item = kuralsDB[num];
           if (!item) return "";
@@ -3656,6 +3660,10 @@ Victory is yours." class="w-full p-3 text-xs sm:text-sm font-mono bg-[#FFFDF9] b
         // The three books sit in the header on desktop, and in the chapter picker otherwise
         if (smallView()) document.getElementById("chapter-list").before(nav);
         else document.getElementById("toolbar").prepend(nav);
+        // Saved sits beside the search box in the mobile and tablet views
+        const savedBtn = document.getElementById("bookmark-filter-btn");
+        if (smallView()) document.getElementById("toolbar").append(savedBtn);
+        else document.getElementById("progress-pill").after(savedBtn);
         dir.classList.remove("open");
         document.getElementById("chapters-btn").setAttribute("aria-expanded", "false");
       };
